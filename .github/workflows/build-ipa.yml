@@ -23,10 +23,12 @@ jobs:
       - name: Setup Local.xcconfig
         run: |
           if [ -f "Config/Local.xcconfig.example" ]; then
-            cp Config/Local.xcconfig.example Config/Local.xcconfig
-            echo "DEVELOPMENT_TEAM = " >> Config/Local.xcconfig
-            echo "PRODUCT_BUNDLE_IDENTIFIER = com.custom.danmutv" >> Config/Local.xcconfig
+          cp Config/Local.xcconfig.example Config/Local.xcconfig
+          echo "DEVELOPMENT_TEAM = " >> Config/Local.xcconfig
+          echo "APP_BUNDLE_ID = com.custom.danmutv" >> Config/Local.xcconfig
+          echo "DANMUTV_APP_GROUP = NO" >> Config/Local.xcconfig
           fi
+
 
       - name: Generate Xcode Project
         run: xcodegen generate
