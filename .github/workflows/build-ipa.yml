@@ -1,0 +1,58 @@
+name: Build Unsigned DanmuTV IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using Xcode: $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE"
+          xcodebuild -version
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Setup Local.xcconfig
+        run: |
+          if [ -f "Config/Local.xcconfig.example" ]; then
+            cp Config/Local.xcconfig.example Config/Local.xcconfig
+            echo "DEVELOPMENT_TEAM = " >> Config/Local.xcconfig
+            echo "PRODUCT_BUNDLE_IDENTIFIER = com.custom.danmutv" >> Config/Local.xcconfig
+          fi
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build Unsigned Archive
+        run: |
+          xcodebuild archive \
+            -project DanmuTV.xcodeproj \
+            -scheme DanmuTV \
+            -configuration Release \
+            -destination 'generic/platform=tvOS' \
+            -archivePath build/DanmuTV.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p build/Payload
+          cp -r build/DanmuTV.xcarchive/Products/Applications/*.app build/Payload/
+          cd build
+          zip -r DanmuTV-unsigned.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DanmuTV-unsigned
+          path: build/DanmuTV-unsigned.ipa
